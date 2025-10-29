@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lanceur d'Emojis - Physique Réaliste</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #canvas {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            cursor: crosshair;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 300px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-group {
+            margin: 15px 0;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .emoji-selector {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .emoji-btn {
+            font-size: 32px;
+            padding: 10px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .emoji-btn:hover {
+            transform: scale(1.1);
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .emoji-btn.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.3);
+            transform: scale(1.15);
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            border: none;
+        }
+
+        .value-display {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-explosion {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-explosion:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        #stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            font-size: 14px;
+            color: #333;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            font-size: 14px;
+            color: #333;
+            text-align: center;
+        }
+
+        #instructions strong {
+            color: #667eea;
+        }
+
+        .trajectory-line {
+            stroke: rgba(255, 255, 255, 0.5);
+            stroke-width: 2;
+            stroke-dasharray: 5, 5;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div id="controls">
+        <h1>🎯 Lanceur d'Emojis</h1>
+
+        <div class="control-group">
+            <label>Sélectionnez un Emoji</label>
+            <div class="emoji-selector" id="emoji-selector">
+                <button class="emoji-btn selected" data-emoji="😀">😀</button>
+                <button class="emoji-btn" data-emoji="🎈">🎈</button>
+                <button class="emoji-btn" data-emoji="⚽">⚽</button>
+                <button class="emoji-btn" data-emoji="🎾">🎾</button>
+                <button class="emoji-btn" data-emoji="🏀">🏀</button>
+                <button class="emoji-btn" data-emoji="🌟">🌟</button>
+                <button class="emoji-btn" data-emoji="💎">💎</button>
+                <button class="emoji-btn" data-emoji="🔥">🔥</button>
+                <button class="emoji-btn" data-emoji="💧">💧</button>
+                <button class="emoji-btn" data-emoji="⚡">⚡</button>
+                <button class="emoji-btn" data-emoji="🍕">🍕</button>
+                <button class="emoji-btn" data-emoji="🍔">🍔</button>
+                <button class="emoji-btn" data-emoji="🍦">🍦</button>
+                <button class="emoji-btn" data-emoji="🎂">🎂</button>
+                <button class="emoji-btn" data-emoji="🚀">🚀</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Gravité</label>
+            <div class="slider-container">
+                <input type="range" id="gravity-slider" min="0" max="20" value="9.8" step="0.1">
+                <div class="value-display"><span id="gravity-value">9.8</span> m/s²</div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Élasticité (Rebond)</label>
+            <div class="slider-container">
+                <input type="range" id="bounce-slider" min="0" max="100" value="70" step="1">
+                <div class="value-display"><span id="bounce-value">70</span>%</div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Taille</label>
+            <div class="slider-container">
+                <input type="range" id="size-slider" min="20" max="100" value="40" step="5">
+                <div class="value-display"><span id="size-value">40</span> px</div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-clear" id="clear-btn">🗑️ Effacer</button>
+            <button class="btn-explosion" id="explosion-btn">💥 Explosion!</button>
+        </div>
+    </div>
+
+    <div id="stats">
+        <div class="stat-item">
+            <span class="stat-label">Emojis actifs:</span>
+            <span id="emoji-count">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">FPS:</span>
+            <span id="fps-count">60</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Lancements:</span>
+            <span id="launch-count">0</span>
+        </div>
+    </div>
+
+    <div id="instructions">
+        <strong>Cliquez et glissez</strong> pour lancer un emoji! La direction et la force dépendent de votre geste.
+    </div>
+
+    <script>
+        // Configuration du canvas
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Taille du canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth - 40;
+            canvas.height = window.innerHeight - 40;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Variables de configuration
+        let config = {
+            gravity: 9.8,
+            bounce: 0.7,
+            friction: 0.99,
+            size: 40,
+            selectedEmoji: '😀'
+        };
+
+        // Classe Emoji avec physique
+        class Emoji {
+            constructor(x, y, vx, vy, emoji, size) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.emoji = emoji;
+                this.size = size;
+                this.rotation = 0;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.3;
+                this.mass = size / 10;
+                this.radius = size / 2;
+                this.lifetime = 0;
+            }
+
+            update(dt) {
+                this.lifetime += dt;
+
+                // Appliquer la gravité
+                this.vy += config.gravity * dt;
+
+                // Appliquer la friction aérienne
+                this.vx *= config.friction;
+                this.vy *= config.friction;
+
+                // Mettre à jour la position
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+
+                // Rotation
+                this.rotation += this.rotationSpeed;
+
+                // Collision avec le sol
+                if (this.y + this.radius > canvas.height) {
+                    this.y = canvas.height - this.radius;
+                    this.vy *= -config.bounce;
+                    this.rotationSpeed *= config.bounce;
+
+                    // Arrêter le mouvement si trop lent
+                    if (Math.abs(this.vy) < 0.5) {
+                        this.vy = 0;
+                        this.rotationSpeed = 0;
+                    }
+                }
+
+                // Collision avec le plafond
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.vy *= -config.bounce;
+                }
+
+                // Collision avec les murs
+                if (this.x + this.radius > canvas.width) {
+                    this.x = canvas.width - this.radius;
+                    this.vx *= -config.bounce;
+                    this.rotationSpeed *= config.bounce;
+                }
+
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx *= -config.bounce;
+                    this.rotationSpeed *= config.bounce;
+                }
+            }
+
+            checkCollision(other) {
+                const dx = other.x - this.x;
+                const dy = other.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const minDist = this.radius + other.radius;
+
+                if (distance < minDist) {
+                    // Collision détectée
+                    const angle = Math.atan2(dy, dx);
+                    const sin = Math.sin(angle);
+                    const cos = Math.cos(angle);
+
+                    // Séparer les emojis
+                    const overlap = minDist - distance;
+                    this.x -= overlap * cos * 0.5;
+                    this.y -= overlap * sin * 0.5;
+                    other.x += overlap * cos * 0.5;
+                    other.y += overlap * sin * 0.5;
+
+                    // Échanger les vitesses (collision élastique simplifiée)
+                    const vx1 = this.vx * cos + this.vy * sin;
+                    const vy1 = this.vy * cos - this.vx * sin;
+                    const vx2 = other.vx * cos + other.vy * sin;
+                    const vy2 = other.vy * cos - other.vx * sin;
+
+                    const finalVx1 = ((this.mass - other.mass) * vx1 + 2 * other.mass * vx2) / (this.mass + other.mass);
+                    const finalVx2 = ((other.mass - this.mass) * vx2 + 2 * this.mass * vx1) / (this.mass + other.mass);
+
+                    this.vx = finalVx1 * cos - vy1 * sin;
+                    this.vy = vy1 * cos + finalVx1 * sin;
+                    other.vx = finalVx2 * cos - vy2 * sin;
+                    other.vy = vy2 * cos + finalVx2 * sin;
+
+                    // Appliquer le coefficient de rebond
+                    this.vx *= config.bounce;
+                    this.vy *= config.bounce;
+                    other.vx *= config.bounce;
+                    other.vy *= config.bounce;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.font = `${this.size}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Ombre
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = 3;
+                ctx.shadowOffsetY = 3;
+
+                ctx.fillText(this.emoji, 0, 0);
+                ctx.restore();
+            }
+
+            isOffScreen() {
+                return this.x < -this.size ||
+                       this.x > canvas.width + this.size ||
+                       this.y > canvas.height + this.size;
+            }
+        }
+
+        // Gestion des emojis
+        let emojis = [];
+        let launchCount = 0;
+
+        // Variables de lancement
+        let isDragging = false;
+        let startX, startY;
+        let currentX, currentY;
+
+        // Event listeners pour le lancement
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+            currentX = startX;
+            currentY = startY;
+            isDragging = true;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                currentX = e.clientX - rect.left;
+                currentY = e.clientY - rect.top;
+            }
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                const endX = e.clientX - rect.left;
+                const endY = e.clientY - rect.top;
+
+                // Calculer la vélocité
+                const vx = (endX - startX) * 3;
+                const vy = (endY - startY) * 3;
+
+                // Créer un nouvel emoji
+                const emoji = new Emoji(startX, startY, vx, vy, config.selectedEmoji, config.size);
+                emojis.push(emoji);
+                launchCount++;
+
+                isDragging = false;
+            }
+        });
+
+        // Touch events pour mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            startX = touch.clientX - rect.left;
+            startY = touch.clientY - rect.top;
+            currentX = startX;
+            currentY = startY;
+            isDragging = true;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                currentX = touch.clientX - rect.left;
+                currentY = touch.clientY - rect.top;
+            }
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (isDragging && e.changedTouches.length > 0) {
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.changedTouches[0];
+                const endX = touch.clientX - rect.left;
+                const endY = touch.clientY - rect.top;
+
+                const vx = (endX - startX) * 3;
+                const vy = (endY - startY) * 3;
+
+                const emoji = new Emoji(startX, startY, vx, vy, config.selectedEmoji, config.size);
+                emojis.push(emoji);
+                launchCount++;
+
+                isDragging = false;
+            }
+        });
+
+        // Sélection d'emoji
+        document.querySelectorAll('.emoji-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                config.selectedEmoji = btn.dataset.emoji;
+            });
+        });
+
+        // Sliders
+        document.getElementById('gravity-slider').addEventListener('input', (e) => {
+            config.gravity = parseFloat(e.target.value);
+            document.getElementById('gravity-value').textContent = config.gravity.toFixed(1);
+        });
+
+        document.getElementById('bounce-slider').addEventListener('input', (e) => {
+            config.bounce = parseFloat(e.target.value) / 100;
+            document.getElementById('bounce-value').textContent = e.target.value;
+        });
+
+        document.getElementById('size-slider').addEventListener('input', (e) => {
+            config.size = parseInt(e.target.value);
+            document.getElementById('size-value').textContent = config.size;
+        });
+
+        // Bouton clear
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            emojis = [];
+            launchCount = 0;
+        });
+
+        // Bouton explosion
+        document.getElementById('explosion-btn').addEventListener('click', () => {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const emojiList = ['😀', '🎈', '⚽', '🌟', '💎', '🔥', '💧', '⚡', '🍕', '🚀'];
+
+            for (let i = 0; i < 30; i++) {
+                const angle = (Math.PI * 2 * i) / 30;
+                const speed = 200 + Math.random() * 100;
+                const vx = Math.cos(angle) * speed;
+                const vy = Math.sin(angle) * speed;
+                const emoji = emojiList[Math.floor(Math.random() * emojiList.length)];
+                const size = 30 + Math.random() * 30;
+
+                emojis.push(new Emoji(centerX, centerY, vx, vy, emoji, size));
+            }
+            launchCount += 30;
+        });
+
+        // Boucle d'animation
+        let lastTime = performance.now();
+        let fps = 60;
+        let frameCount = 0;
+        let lastFpsUpdate = performance.now();
+
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.1); // Delta time en secondes, max 0.1s
+            lastTime = currentTime;
+
+            // Calculer FPS
+            frameCount++;
+            if (currentTime - lastFpsUpdate > 1000) {
+                fps = frameCount;
+                frameCount = 0;
+                lastFpsUpdate = currentTime;
+                document.getElementById('fps-count').textContent = fps;
+            }
+
+            // Effacer le canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dessiner la ligne de trajectoire pendant le drag
+            if (isDragging) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([10, 5]);
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(currentX, currentY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Dessiner une flèche
+                const angle = Math.atan2(currentY - startY, currentX - startX);
+                const headLength = 20;
+                ctx.beginPath();
+                ctx.moveTo(currentX, currentY);
+                ctx.lineTo(
+                    currentX - headLength * Math.cos(angle - Math.PI / 6),
+                    currentY - headLength * Math.sin(angle - Math.PI / 6)
+                );
+                ctx.moveTo(currentX, currentY);
+                ctx.lineTo(
+                    currentX - headLength * Math.cos(angle + Math.PI / 6),
+                    currentY - headLength * Math.sin(angle + Math.PI / 6)
+                );
+                ctx.stroke();
+
+                // Afficher la force
+                const force = Math.sqrt(Math.pow(currentX - startX, 2) + Math.pow(currentY - startY, 2));
+                ctx.fillStyle = 'white';
+                ctx.font = '16px Arial';
+                ctx.fillText(`Force: ${Math.round(force)}`, currentX + 20, currentY - 10);
+            }
+
+            // Mettre à jour et dessiner tous les emojis
+            for (let i = emojis.length - 1; i >= 0; i--) {
+                const emoji = emojis[i];
+                emoji.update(dt);
+
+                // Vérifier les collisions avec les autres emojis
+                for (let j = i + 1; j < emojis.length; j++) {
+                    emoji.checkCollision(emojis[j]);
+                }
+
+                emoji.draw();
+
+                // Supprimer les emojis hors écran après 10 secondes
+                if (emoji.lifetime > 10 && emoji.isOffScreen()) {
+                    emojis.splice(i, 1);
+                }
+            }
+
+            // Mettre à jour les statistiques
+            document.getElementById('emoji-count').textContent = emojis.length;
+            document.getElementById('launch-count').textContent = launchCount;
+        }
+
+        // Démarrer l'animation
+        animate(performance.now());
+    </script>
+</body>
+</html>
